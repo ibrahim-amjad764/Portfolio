@@ -1,181 +1,165 @@
-# PortifyAI 
+# Ibrahim Amjad — Portfolio
 
-> An AI-powered, production-ready developer portfolio — three templates, dark/light theme, smooth animations, and a real contact API. Built with Next.js 14, Tailwind CSS, and Framer Motion.
+> A production-ready developer portfolio built with Next.js 14. Three switchable visual identities, a dark/light theme system, interactive project dossiers, and a working contact API — all driven by a single data layer.
 
----
-
-##  Features
-
-| Tier | Features |
-|------|----------|
-| **Core** | Responsive layout · Navbar with smooth-scroll · Typewriter hero · About · Skills with progress bars · Projects grid · Contact form · Dark/Light toggle · 3 templates |
-| **Enhanced** | Scroll-triggered animations · Animated progress bars · Project filter · Sticky backdrop-blur nav · Card hover lifts · Back-to-top FAB · Open Graph / Twitter Card meta |
-| **Bonus** | Canvas particle background · Project detail modal · Experience timeline · Loading screen · View counter |
+**Live demo:** [https://portifyai.vercel.app](https://portifyai.vercel.app)
 
 ---
 
-##  Templates
+## Highlights
 
-| Name | Feel | Flourish |
-|------|------|----------|
-| **Minimal** | Clean, distraction-free | CSS grid background + left-border headings |
-| **Dark Dev** | Terminal hacker aesthetic | Animated gradient name + monospace font |
-| **Creative** | Bold & expressive | Rotating gradient CTA border + glow ring |
-
-Switch templates live using the palette icon in the navbar — preference is saved to `localStorage`.
-
----
-
-##  Tech Stack
-
-- **Framework:** Next.js 14 (App Router)
-- **Styling:** Tailwind CSS 3.4
-- **Animations:** Framer Motion 11
-- **Icons:** Lucide React
-- **Forms:** React Hook Form + Zod + @hookform/resolvers
-- **Scroll:** react-intersection-observer
-- **Toasts:** Sonner
+- **Three distinct templates** — Minimal (Editorial Monograph), Dark Dev (Engineering Ledger), and Creative (Digital Gallery), switched live from the navbar and persisted to `localStorage`.
+- **Design-token architecture** — every template and theme is expressed through CSS custom properties in `app/globals.css`, so all components re-skin automatically without conditional logic.
+- **Interactive skill constellation** — skills render as nodes on a coordinate field with SVG connectors, hover/focus previews, and tap-to-pin on mobile.
+- **Project case-study dossier** — clicking a project card opens a FLIP-animated modal with a spec plate, technical stack, and source links. Fully keyboard accessible with focus trapping.
+- **Section Index** — a fixed left-rail navigator (desktop) that tracks the active section via `IntersectionObserver`.
+- **Live Wire contact form** — validated with React Hook Form + Zod, submits to a Resend-powered API route, and shows an inline success receipt.
+- **Production SEO** — Open Graph/Twitter metadata, JSON-LD `Person` schema, `robots.txt`, `sitemap.xml`, and generated favicon/OG assets.
+- **Accessibility** — keyboard navigation throughout, `aria` semantics on the modal and form, `prefers-reduced-motion` support, visible focus states.
 
 ---
 
-##  Quick Start
+## Templates
 
-### 1. Install dependencies
+| Template | Identity | Character |
+|---|---|---|
+| **Minimal** | Editorial Monograph | Warm paper/ink palette, vermilion accent, Fraunces serif |
+| **Dark Dev** | Engineering Ledger | Deep slate background, cyan accent, JetBrains Mono, `~/»//` markers |
+| **Creative** | Digital Gallery | Plum background, violet/acid accents, italic serif, soft radius |
+
+Each template works in both light and dark themes. Preferences are stored client-side.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 14 (App Router) |
+| UI | React 18, Tailwind CSS 3 |
+| Animation | Framer Motion |
+| Typography | `next/font` — Fraunces, Inter, JetBrains Mono |
+| Forms | React Hook Form + Zod |
+| Feedback | Sonner toasts |
+| Icons | Lucide React, React Icons |
+| Scroll/Visibility | React Intersection Observer |
+| Email | Resend (API route) |
+| Language | JavaScript/JSX + TypeScript (strict mode, hybrid) |
+| Theming | CSS custom properties |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- npm
+
+### Install & run
 
 ```bash
-cd portifyai
+git clone https://github.com/ibrahim-amjad764/Portfolio.git
+cd Portfolio
 npm install
-```
-
-### 2. Run the dev server
-
-```bash
+# create .env.local with the variables below (see Environment Variables)
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000).
 
-### 3. Personalize your portfolio
-
-Edit **`lib/data.js`** — all portfolio content lives here:
-
-```js
-export const userData = {
-  name: 'Your Name',
-  role: 'Your Role',
-  taglines: ['Full-Stack Developer', 'UI/UX Enthusiast', '...'],
-  email: 'you@example.com',
-  github: 'https://github.com/you',
-  linkedin: 'https://linkedin.com/in/you',
-  // ... skills, projects, experience
-};
-```
-
----
-
-##  Project Structure
-```
-Portfolio-main/
-├── app/
-│   ├── api/
-│   │   └── contact/
-│   │       └── route.js              # Contact form API endpoint
-│   │
-│   ├── text-roll-demo/
-│   │   ├── page.tsx                  # Text roll demo page
-│   │   └── globals.css               # Demo page styles
-│   │
-│   ├── layout.js                     # Root layout + SEO metadata
-│   └── page.js                       # Main portfolio page
-│
-├── components/
-│   └── ui/
-│       ├── BlurTextAnimation.tsx     # Blur text animation
-│       ├── pulse-beams.tsx           # Animated pulse beam effect
-│       ├── cursor.jsx                # Custom cursor
-│       ├── text-roll.tsx             # Text rolling animation
-│       │
-│       ├── AboutSection.jsx          # About / bio section
-│       ├── ContactSection.jsx        # Contact form + API integration
-│       ├── ExperienceSection.jsx     # Experience timeline
-│       ├── FadeInSection.jsx         # Scroll fade-in animation wrapper
-│       ├── Footer.jsx                # Footer + utility links
-│       ├── HeroSection.jsx           # Hero section + animations
-│       ├── Navbar.jsx                # Responsive navigation bar
-│       ├── PillMorphTabs.jsx         # Animated pill-style tabs
-│       ├── ProjectsSection.jsx       # Projects grid + project details
-│       ├── SkillsSection.jsx         # Skills + progress/filter tabs
-│       ├── TemplateSwitcher.jsx      # Portfolio template switcher
-│       ├── ThemeToggle.jsx            # Dark/light mode toggle
-│       └── TypewriterText.jsx        # Typewriter text animation
-│
-├── lib/
-│   ├── AppContext.js                 # Global application state
-│   ├── data.js                       # ← Edit this to personalize portfolio
-│   ├── templates.js                  # Portfolio template configurations
-│   └── utils.js                      # Reusable utility functions
-│
-├── node_modules/                     # Installed npm dependencies
-│
-├── public/
-│   ├── favicon.svg                   # Website favicon
-│   ├── manifest.json                 # Web app manifest
-│   └── Resume.pdf                    # Downloadable resume
-│
-├── .gitignore                        # Git ignored files/folders
-└── next-env.d.ts                     # Next.js TypeScript declarations
-```
----
-
-##  Deployment
-
-### Vercel (Recommended — zero config)
+### Scripts
 
 ```bash
-npm install -g vercel
-vercel --prod
-```
-
-### Build for production
-
-```bash
-npm run build
-npm start
+npm run dev      # development server
+npm run build    # production build
+npm start        # serve production build
+npm run lint     # ESLint
+npx tsc --noEmit # TypeScript check
 ```
 
 ---
 
-##  Contact Form Integration
+## Environment Variables
 
-The contact form POSTs to `/api/contact`, which sends messages using [Resend](https://resend.com). Configure these server-only variables in `.env.local` and in your production hosting provider:
+Create `.env.local` (never commit it — it is git-ignored):
 
-```
-RESEND_API_KEY=re_...
+```env
+RESEND_API_KEY=your_resend_api_key
 RESEND_FROM_EMAIL="Portfolio Contact <contact@yourdomain.com>"
-CONTACT_TO_EMAIL=ibrahimamjad126@gmail.com
+CONTACT_TO_EMAIL=recipient@example.com
+NEXT_PUBLIC_SITE_URL=https://portifyai.vercel.app
 ```
 
-Create a Resend API key and verify the sending domain/address used for `RESEND_FROM_EMAIL` in Resend. `CONTACT_TO_EMAIL` is the inbox that should receive submissions. Restart the dev server after changing `.env.local`. The endpoint reports an error instead of showing a false success when these settings are missing or Resend rejects the message.
+- `RESEND_API_KEY` — API key from [resend.com](https://resend.com); the sending domain/address must be verified there.
+- `RESEND_FROM_EMAIL` — verified sender identity used by the API route.
+- `CONTACT_TO_EMAIL` — inbox that receives contact form submissions.
+- `NEXT_PUBLIC_SITE_URL` — canonical site URL; drives canonical links, Open Graph URLs, `robots.txt`, and `sitemap.xml`. Defaults to `https://portifyai.vercel.app` if unset.
+
+If the Resend variables are missing, the contact endpoint returns an explicit configuration error rather than a false success.
 
 ---
 
-##  Accessibility
+## Project Structure
 
-- Full keyboard navigation
-- ARIA labels on all interactive elements
-- Skip-to-content link
-- `prefers-reduced-motion` support
-- Semantic HTML5 throughout
-- Visible focus indicators
+```
+├── app/                        # Next.js App Router
+│   ├── api/contact/route.js    # Resend-powered contact endpoint
+│   ├── layout.js               # Root layout, fonts, metadata, JSON-LD
+│   ├── page.js                 # Composed page + template variants
+│   ├── globals.css             # Design tokens, templates, themes
+│   ├── robots.js               # robots.txt route
+│   └── sitemap.js              # sitemap.xml route
+├── components/                 # Section components (Navbar, Hero, About,
+│   │                          # Skills, Projects, Experience, Contact, Footer)
+│   ├── SectionIndex.jsx        # Fixed section navigator
+│   ├── TemplateSwitcher.jsx    # Template picker
+│   ├── ThemeToggle.jsx         # Dark/light toggle
+│   └── ui/                     # Shared UI primitives (TSX)
+├── lib/
+│   ├── data.js                 # All portfolio content (projects, skills, experience)
+│   ├── templates.js            # Template definitions
+│   ├── AppContext.js           # Theme/template state
+│   └── utils.js / utils.ts     # cn() helper (JS + typed variants)
+├── public/                     # Favicons, OG image, manifest, project images, resume PDF
+├── tailwind.config.js          # Tailwind + design tokens
+├── next.config.js              # Image domains, build config
+└── tsconfig.json               # Strict TypeScript (hybrid project)
+```
+
+Personalize content by editing `lib/data.js` — projects, skills, experience, stats, and links all live there.
+
+---
+
+## Deployment (Vercel)
+
+1. Push this repository to GitHub.
+2. Import the project at [vercel.com](https://vercel.com) — Next.js is auto-detected, no build config needed.
+3. Add the environment variables above under **Project → Settings → Environment Variables**.
+4. Deploy. The site is static-first; the only serverless function is `/api/contact`.
+
+Post-deploy checklist: verify `/robots.txt`, `/sitemap.xml`, and `/og-image.png` return 200, then send one real contact-form test and confirm delivery in Resend.
+
+---
+
+## Quality & Verification
+
+- `npm run build` — clean production build (7 routes)
+- `npm run lint` — passes (pre-existing warnings only)
+- `npx tsc --noEmit` — 0 errors under `strict: true`
+- Verified across all three templates, both themes, and 375px–1440px viewports
+
+---
+
+## Author
+
+**Ibrahim Amjad** — Full-Stack Developer & Prompt Engineer, Lahore, Pakistan
+
+- GitHub: [@ibrahim-amjad764](https://github.com/ibrahim-amjad764)
+- Live: [portifyai.vercel.app](https://portifyai.vercel.app)
 
 ---
 
 ## License
 
-MIT — free to use, modify, and deploy for personal and commercial projects.
-
----
-
-##  Author
-
-**Ibrahim Amjad** - [@ibrahim-amjad764](https://github.com/ibrahim-amjad764)
+MIT
