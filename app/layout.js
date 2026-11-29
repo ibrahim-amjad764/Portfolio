@@ -1,28 +1,32 @@
 // ─── app/layout.js ─────────────────────────────────────────────────────────
 
-import { Inter, Manrope } from "next/font/google";
+import { Inter, Fraunces, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 import { AppProvider } from "../lib/AppContext";
 import ThemeToaster from "../components/ThemeToaster";
 import userData from "../lib/data";
 
-import { Cursor, CursorFollow, CursorProvider } from "../components/ui/cursor";
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Fonts
 // ─────────────────────────────────────────────────────────────────────────────
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
 
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display",
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-jetbrains",
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,8 +99,6 @@ export const metadata = {
 
   twitter: {
     card: "summary_large_image",
-    site: "@alexrivera",
-    creator: "@alexrivera",
     title: `${userData.name} — ${userData.role}`,
     description: `${userData.bio.slice(0, 155).trim()}…`,
     images: ["/og-image.png"],
@@ -108,6 +110,25 @@ export const metadata = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Structured data — Person schema, verified fields only
+// ─────────────────────────────────────────────────────────────────────────────
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: userData.name,
+  url: BASE_URL,
+  email: `mailto:${userData.email}`,
+  jobTitle: userData.role,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Lahore",
+    addressCountry: "PK",
+  },
+  sameAs: [userData.github, userData.linkedin].filter(Boolean),
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Root Layout
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -115,6 +136,11 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning className="scroll-smooth">
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+
         <link rel="icon" href="/favicon.ico" sizes="any" />
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -123,7 +149,7 @@ export default function RootLayout({ children }) {
 
         <link rel="manifest" href="/manifest.json" />
 
-        <meta name="theme-color" content="#6c63ff" />
+        <meta name="theme-color" content="#12100D" />
 
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
@@ -131,7 +157,8 @@ export default function RootLayout({ children }) {
       <body
         className={`
           ${inter.variable}
-          ${manrope.variable}
+          ${fraunces.variable}
+          ${jetbrains.variable}
           font-sans
           antialiased
         `}
@@ -147,17 +174,7 @@ export default function RootLayout({ children }) {
         ───────────────────────────────────────────────────────────── */}
 
         <AppProvider>
-          <CursorProvider>
-            {/* Custom cursor arrow */}
-            <Cursor />
-
-            {/* Template-aware cursor label */}
-            <CursorFollow />
-
-            {/* Portfolio */}
-            {children}
-          </CursorProvider>
-
+          {children}
           <ThemeToaster />
         </AppProvider>
       </body>

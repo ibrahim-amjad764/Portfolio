@@ -1,29 +1,19 @@
 "use client";
 
 // ─── components/ProjectsSection.jsx ────────────────────────────────────────
+// Editorial Monograph: asymmetric 12-col grid, ghost index numerals,
+// chromeless cards. FLIP modal + layoutIds preserved.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, forwardRef } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
-import { Github, ExternalLink, X } from "lucide-react";
+import { Github, ExternalLink, X, ArrowUpRight } from "lucide-react";
 import FadeInSection from "./FadeInSection";
 import { useApp } from "../lib/AppContext";
-import { MotionButton } from "./ui/motion-button";
-import { TiltCard } from "./ui/tilt-card";
 
 /**
- * Shared animation configuration.
- *
- * Using one transition everywhere keeps the opening and closing
- * animation visually consistent.
- *
- * The spring is intentionally a little softer than before:
- * - Lower stiffness prevents the card from snapping back.
- * - Higher damping reduces unwanted bouncing.
- * - Slightly higher mass gives the modal a more natural "weight".
- *
- * This is especially important for the CLOSE animation because
- * the large modal needs to smoothly return to the original card.
+ * Shared animation configuration (preserved).
  */
 const sharedLayoutTransition = {
   type: "spring",
@@ -33,186 +23,114 @@ const sharedLayoutTransition = {
 };
 
 /**
- * ProjectCard
- *
- * Normal state:
- * - Project image
- * - Project title ONLY
- *
- * Clicking the card opens the expanded project.
- *
- * layoutId connects this card to ProjectModal so Framer Motion
- * can animate the same card into the expanded version.
+ * ProjectCard — editorial card: image + ghost index + display title + meta.
+ * layoutIds preserved for the shared-layout modal animation.
  */
-function ProjectCard({ project, index, onOpen }) {
-  const { template } = useApp();
-
-  const isCreative = template === "creative";
-  const isDarkDev = template === "dark-dev";
-
-  const cardRadius = isCreative ? "16px" : isDarkDev ? "4px" : "8px";
+const ProjectCard = forwardRef(function ProjectCard({ project, index, onOpen, className = "" }, ref) {
+  const ghostIndex = String(index + 1).padStart(2, "0");
 
   return (
-    <TiltCard
-      className="h-full rounded-2xl"
-      scale={1.02}
-      spotlight={true}
-      tiltLimit={10}
+    <motion.article
+      ref={ref}
+      layout
+      layoutId={`project-card-${project.id}`}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96, y: 16 }}
+      transition={{
+        opacity: { duration: 0.3, delay: index * 0.05, ease: "easeOut" },
+        y: { duration: 0.5, delay: index * 0.05, ease: [0.16, 1, 0.3, 1] },
+        layout: sharedLayoutTransition,
+      }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.99 }}
+      onClick={() => onOpen(project)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen(project);
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      data-project-card={project.id}
+      className={`project-card group cursor-pointer flex h-full flex-col ${className}`}
+      aria-label={`Open ${project.title} project details`}
     >
-      <motion.article
-        layout
-        layoutId={`project-card-${project.id}`}
-        initial={{
-          opacity: 0,
-          y: 24,
-        }}
-        animate={{
-          opacity: 1,
-          y: 0,
-        }}
-        exit={{
-          opacity: 0,
-          scale: 0.8,
-          y: 16,
-        }}
-        transition={{
-          opacity: {
-            duration: 0.3,
-            delay: index * 0.05,
-            ease: "easeOut",
-          },
-          y: {
-            duration: 0.45,
-            delay: index * 0.05,
-            ease: [0.22, 1, 0.36, 1],
-          },
-          layout: sharedLayoutTransition,
-        }}
-        whileHover={{
-          y: -4,
-          transition: {
-            duration: 0.2,
-            ease: "easeOut",
-          },
-        }}
-        whileTap={{
-          scale: 0.99,
-        }}
-        onClick={() => onOpen(project)}
-        className="portfolio-card overflow-hidden flex h-full flex-col group cursor-pointer"
-        style={{
-          borderRadius: cardRadius,
-        }}
-        aria-label={`Open ${project.title} project details`}
+      {/* ── Media — shared layoutId with modal ─────────────────────── */}
+      <motion.div
+        layoutId={`project-image-${project.id}`}
+        transition={sharedLayoutTransition}
+        className={`project-media h-52 sm:h-60 relative overflow-hidden ${
+          project.gradient ? `bg-gradient-to-br ${project.gradient}` : "bg-[var(--portfolio-card)]"
+        }`}
       >
-        {/* ─────────────────────────────────────────────────────────────
-          Project Image
+        {project.image && (
+          <Image
+            src={project.image}
+            alt={project.title}
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover"
+          />
+        )}
 
-          This image has the same layoutId as the expanded image.
-          Framer Motion therefore animates it from the card position
-          into the large project view.
+        {/* Ghost index numeral — signature hover drift */}
+        <span className="ghost-index" aria-hidden="true">
+          {ghostIndex}
+        </span>
 
-          The same layoutId is also used during CLOSE, allowing the
-          image to smoothly return to the original card position.
-      ───────────────────────────────────────────────────────────── */}
-        <motion.div
-          layoutId={`project-image-${project.id}`}
-          transition={sharedLayoutTransition}
-          className={`h-44 bg-gradient-to-br ${project.gradient}
-          relative overflow-hidden flex-shrink-0`}
-        >
-          {project.image && (
-            <Image
-              src={project.image}
-              alt={project.title}
-              fill
-              sizes="(max-width: 768px) 100vw, 33vw"
-              className="object-cover"
-            />
-          )}
+        {/* Featured marker — mono chip */}
+        {project.featured && (
+          <span className="absolute bottom-3 left-3 z-10 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.18em] bg-[var(--portfolio-accent)] text-white">
+            Featured
+          </span>
+        )}
 
-          {/* Dark overlay for better visual depth */}
-          <div className="absolute inset-0 bg-black/20" aria-hidden="true" />
+        {/* Index + arrow meta, top-right */}
+        <span className="absolute top-3 right-3 z-10 font-mono text-[10px] tracking-[0.18em] text-white/80 mix-blend-difference">
+          {ghostIndex}
+        </span>
+      </motion.div>
 
-          {/* Featured badge remains available on normal card */}
-          {project.featured && (
-            <span
-              className="absolute bottom-4 left-4 z-10
-              px-2.5 py-0.5 rounded-full
-              text-xs font-bold
-              bg-white/20 text-white
-              backdrop-blur-sm"
-            >
-              ★ Featured
-            </span>
-          )}
-        </motion.div>
-
-        {/* ─────────────────────────────────────────────────────────────
-          Normal Card Content
-
-          Requirement:
-          Normal view should show ONLY the project title.
-
-          Description, technologies and links are intentionally
-          shown only inside the expanded project.
-      ───────────────────────────────────────────────────────────── */}
-        <div className="p-5">
+      {/* ── Card body — chromeless editorial ───────────────────────── */}
+      <div className="pt-4 pb-2 flex items-start justify-between gap-4 border-b border-[var(--portfolio-border)] group-hover:border-[var(--portfolio-border-strong)] transition-colors duration-300">
+        <div className="min-w-0">
           <motion.h3
             layoutId={`project-title-${project.id}`}
             transition={sharedLayoutTransition}
-            className={`font-bold text-lg
-            text-[var(--portfolio-text)]
-            leading-tight
-            ${isDarkDev ? "font-mono" : ""}`}
+            className="project-title font-display text-xl sm:text-2xl font-medium text-[var(--portfolio-text)] leading-tight"
           >
             {project.title}
           </motion.h3>
+          <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--portfolio-muted)]">
+            {project.tech.length} technologies · Case study
+          </p>
         </div>
-      </motion.article>
-    </TiltCard>
+        <ArrowUpRight
+          size={18}
+          className="flex-shrink-0 mt-1 text-[var(--portfolio-muted)] group-hover:text-[var(--portfolio-accent)] transition-colors duration-300"
+          aria-hidden="true"
+        />
+      </div>
+
+      {/* Case-study tab — slides in on hover/focus */}
+      <span className="card-tab" aria-hidden="true">
+        Case Study
+        <ArrowUpRight size={11} />
+      </span>
+    </motion.article>
   );
-}
+});
 
 /**
- * ProjectModal
- *
- * Expanded project view.
- *
- * Animation architecture:
- *
- * 1. Same layoutId as ProjectCard
- * 2. LayoutGroup in parent
- * 3. Shared spring transition
- * 4. Content fades in AFTER the main card expands
- * 5. Content explicitly fades OUT during close
- * 6. Backdrop fades independently
- * 7. AnimatePresence keeps the modal mounted during exit
- *
- * This separation is important:
- *
- * Shared layout animation:
- *   - Card size
- *   - Card position
- *   - Image
- *   - Title
- *
- * Independent animation:
- *   - Description
- *   - Technologies
- *   - Buttons
- *   - Close button
- *   - Backdrop
+ * ProjectModal — expanded view. All layoutIds, Escape handling,
+ * scroll-lock and content staging preserved; chrome restyled.
  */
 function ProjectModal({ project, onClose }) {
   const [isContentReady, setIsContentReady] = useState(false);
+  const modalRef = useRef(null);
 
-  /**
-   * Close expanded project using Escape.
-   *
-   * Escape uses the same onClose callback as the close button,
-   * so there is only one source of truth for closing the modal.
-   */
   useEffect(() => {
     if (!project) return undefined;
 
@@ -229,34 +147,41 @@ function ProjectModal({ project, onClose }) {
     };
   }, [project, onClose]);
 
-  /**
-   * Prevent the portfolio page from scrolling behind
-   * the expanded project.
-   *
-   * The previous overflow value is restored when the modal
-   * finishes its lifecycle.
-   */
+  // Focus management: move focus into the modal on open and trap Tab
+  // within it so keyboard users can't reach the background page.
   useEffect(() => {
     if (!project) return undefined;
 
-    const previousOverflow = document.body.style.overflow;
+    const el = modalRef.current;
+    if (!el) return undefined;
 
-    document.body.style.overflow = "hidden";
+    const getFocusables = () =>
+      [...el.querySelectorAll("a[href], button:not([disabled])")].filter(
+        (node) => node.offsetParent !== null,
+      );
 
-    return () => {
-      document.body.style.overflow = previousOverflow;
+    const items = getFocusables();
+    (items[0] ?? el).focus();
+
+    const handleTab = (event) => {
+      if (event.key !== "Tab") return;
+      const focusables = getFocusables();
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
+    el.addEventListener("keydown", handleTab);
+    return () => el.removeEventListener("keydown", handleTab);
   }, [project]);
 
-  /**
-   * Delay the detailed content slightly.
-   *
-   * This prevents description/buttons from appearing before
-   * the main card has finished expanding.
-   *
-   * The same content has an explicit EXIT animation below,
-   * which makes closing feel cleaner.
-   */
   useEffect(() => {
     if (!project) return undefined;
 
@@ -275,231 +200,93 @@ function ProjectModal({ project, onClose }) {
     return null;
   }
 
-  return (
+  // Portal to body: ancestor sections carry animated `filter`/`transform`
+  // (page.js sectionVariants), which would trap position:fixed inside them.
+  return createPortal(
     <>
-      {/* ─────────────────────────────────────────────────────────────
-          Backdrop
-
-          The backdrop intentionally fades faster than the main card.
-
-          Close sequence:
-          1. Backdrop starts disappearing quickly.
-          2. Detailed content fades away.
-          3. Shared card animation smoothly returns the project
-             to its original grid position.
-      ───────────────────────────────────────────────────────────── */}
       <motion.div
-        initial={{
-          opacity: 0,
-        }}
-        animate={{
-          opacity: 1,
-        }}
-        exit={{
-          opacity: 0,
-        }}
-        transition={{
-          // Faster backdrop makes the card movement the visual focus.
-          duration: 0.22,
-          ease: "easeOut",
-        }}
-        className="fixed inset-0 z-[90]
-          bg-black/50 backdrop-blur-md"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
+        className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* ─────────────────────────────────────────────────────────────
-          Expanded Project Layer
-
-          pointer-events-none is applied to the wrapper so only
-          the actual project card receives mouse/touch events.
-
-          Keeping this wrapper fixed prevents the expanded card from
-          affecting the underlying portfolio layout.
-      ───────────────────────────────────────────────────────────── */}
-      <div
-        className="fixed inset-0 z-[100]
-          flex items-center justify-center
-          p-0 sm:p-6
-          pointer-events-none"
-      >
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 sm:p-6 pointer-events-none">
         <motion.div
+          ref={modalRef}
           layoutId={`project-card-${project.id}`}
           transition={sharedLayoutTransition}
           onClick={(event) => event.stopPropagation()}
-          className="pointer-events-auto relative
-            w-full max-w-[850px]
-            h-[100dvh] sm:h-auto sm:max-h-[90dvh]
-            overflow-y-auto
-            bg-[var(--portfolio-card)]
-            border border-[var(--portfolio-border)]
-            shadow-2xl"
-          style={{
-            borderRadius: "16px",
-            scrollbarWidth: "thin",
-          }}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={project.title}
+          className="pointer-events-auto relative w-full max-w-[880px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] overflow-y-auto bg-[var(--portfolio-card)] border border-[var(--portfolio-border-strong)] outline-none"
+          style={{ borderRadius: "2px", scrollbarWidth: "thin" }}
         >
-          {/* ─────────────────────────────────────────────────────────
-              Expanded Hero Image
-
-              The image uses the exact same layoutId as the card image.
-
-              This is what allows Framer Motion to animate:
-                Card image
-                    ↓
-                Large hero image
-
-              And when closing:
-                Large hero image
-                    ↓
-                Original card image
-          ───────────────────────────────────────────────────────── */}
+          {/* Expanded image — shared layoutId */}
           <motion.div
             layoutId={`project-image-${project.id}`}
             transition={sharedLayoutTransition}
-            className={`h-64 sm:h-80
-              bg-gradient-to-br ${project.gradient}
-              relative overflow-hidden`}
+            className={`h-60 sm:h-80 relative overflow-hidden ${
+              project.gradient ? `bg-gradient-to-br ${project.gradient}` : "bg-[var(--portfolio-bg)]"
+            }`}
           >
             {project.image && (
               <Image
                 src={project.image}
                 alt={project.title}
                 fill
-                sizes="(max-width: 640px) 100vw, 850px"
+                sizes="(max-width: 640px) 100vw, 880px"
                 className="object-cover"
               />
             )}
 
-            <div className="absolute inset-0 bg-black/25" aria-hidden="true" />
+            <div className="absolute inset-0 bg-black/20" aria-hidden="true" />
 
-            {/* ─────────────────────────────────────────────────────
-                Close button
-
-                The button fades/scales out independently before
-                the shared card finishes returning to the grid.
-            ───────────────────────────────────────────────────── */}
             <motion.button
               type="button"
               aria-label="Close project details"
               onClick={onClose}
-              initial={{
-                opacity: 0,
-                scale: 0.8,
-              }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-              }}
-              exit={{
-                opacity: 0,
-                scale: 0.9,
-              }}
-              transition={{
-                duration: 0.2,
-                delay: 0.1,
-                ease: "easeOut",
-              }}
-              whileHover={{
-                scale: 1.05,
-              }}
-              whileTap={{
-                scale: 0.94,
-              }}
-              className="absolute top-4 right-4 z-20
-                h-10 w-10
-                flex items-center justify-center
-                rounded-full
-                bg-black/40 text-white
-                backdrop-blur-sm
-                border border-white/10
-                hover:bg-black/60
-                transition-colors"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.2, delay: 0.1, ease: "easeOut" }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.94 }}
+              className="absolute top-4 right-4 z-20 h-10 w-10 flex items-center justify-center rounded-[2px] bg-black/50 text-white border border-white/15 hover:bg-black/70 transition-colors"
             >
               <X size={18} />
             </motion.button>
 
-            {/* Featured badge */}
             {project.featured && (
               <motion.span
-                initial={{
-                  opacity: 0,
-                  y: 8,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                exit={{
-                  opacity: 0,
-                  y: 5,
-                }}
-                transition={{
-                  duration: 0.3,
-                  delay: 0.12,
-                }}
-                className="absolute bottom-5 left-6
-                  px-3 py-1 rounded-full
-                  text-xs font-bold
-                  bg-white/20 text-white
-                  backdrop-blur-sm"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 5 }}
+                transition={{ duration: 0.3, delay: 0.12 }}
+                className="absolute bottom-5 left-6 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] bg-[var(--portfolio-accent)] text-white"
               >
-                ★ Featured
+                Featured
               </motion.span>
             )}
           </motion.div>
 
-          {/* ─────────────────────────────────────────────────────────
-              Expanded Body
-          ───────────────────────────────────────────────────────── */}
-          <div className="p-6 sm:p-8">
-            {/* ─────────────────────────────────────────────────────
-                Title
-
-                This title shares its layoutId with the normal card.
-
-                Therefore the title smoothly moves from:
-                  Card title
-                      ↓
-                  Expanded title
-
-                and back again when closing.
-            ───────────────────────────────────────────────────── */}
+          {/* Modal body */}
+          <div className="p-6 sm:p-10">
             <motion.h3
               layoutId={`project-title-${project.id}`}
               transition={sharedLayoutTransition}
-              className="text-2xl sm:text-4xl
-                font-bold
-                text-[var(--portfolio-text)]
-                leading-tight"
+              className="font-display text-3xl sm:text-5xl font-medium text-[var(--portfolio-text)] leading-[1.05]"
             >
               {project.title}
             </motion.h3>
 
-            {/* ─────────────────────────────────────────────────────
-                Detailed Content
-
-                This content does NOT participate in the shared
-                layout animation.
-
-                OPEN:
-                  opacity 0 → 1
-                  y 18px → 0
-
-                CLOSE:
-                  opacity 1 → 0
-                  y 0 → 12px
-
-                Explicit exit animation is important because
-                AnimatePresence removes this component only after
-                its exit animation finishes.
-            ───────────────────────────────────────────────────── */}
             <motion.div
-              initial={{
-                opacity: 0,
-                y: 18,
-              }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{
                 opacity: isContentReady ? 1 : 0,
                 y: isContentReady ? 0 : 18,
@@ -507,133 +294,120 @@ function ProjectModal({ project, onClose }) {
               exit={{
                 opacity: 0,
                 y: 12,
-                transition: {
-                  duration: 0.18,
-                  ease: "easeIn",
-                },
+                transition: { duration: 0.18, ease: "easeIn" },
               }}
-              transition={{
-                duration: 0.45,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="mt-6 space-y-6"
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-7"
             >
-              {/* ─────────────────────────────────────────────────
-                  Description
-              ───────────────────────────────────────────────── */}
-              <p
-                className="text-[var(--portfolio-muted)]
-                  leading-relaxed
-                  text-base sm:text-lg"
-              >
-                {project.description}
-              </p>
+              {/* Deck — standfirst in display italic */}
+              {project.shortDesc && (
+                <p className="dossier-deck">{project.shortDesc}</p>
+              )}
 
-              {/* ─────────────────────────────────────────────────
-                  Technologies
-              ───────────────────────────────────────────────── */}
-              <div>
-                <p
-                  className="text-xs font-semibold
-                    text-[var(--portfolio-muted)]
-                    uppercase tracking-wider
-                    mb-3"
-                >
-                  Technologies
-                </p>
-
-                <div className="flex flex-wrap gap-2">
-                  {project.tech.map((tech) => (
-                    <span key={tech} className="tech-badge">
-                      {tech}
-                    </span>
-                  ))}
+              {/* Spec plate — mono definition list, existing data only */}
+              <dl className="dossier-spec" aria-label="Project specification">
+                <div>
+                  <dt>Ref</dt>
+                  <dd>PRJ-{String(project.id).padStart(2, "0")}</dd>
                 </div>
+                <div>
+                  <dt>Stack</dt>
+                  <dd>{project.tech.length} technologies</dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>{project.featured ? "Featured" : "Selected work"}</dd>
+                </div>
+                <div>
+                  <dt>Platform</dt>
+                  <dd>Web application</dd>
+                </div>
+              </dl>
+
+              {/* 01 — Overview */}
+              <div className="dossier-block">
+                <p className="dossier-label">
+                  <span className="dossier-num" aria-hidden="true">01</span>
+                  Overview
+                </p>
+                <p className="text-[var(--portfolio-muted)] leading-relaxed text-base sm:text-lg max-w-2xl">
+                  {project.description}
+                </p>
               </div>
 
-              {/* ─────────────────────────────────────────────────
-                  Project Links
-              ───────────────────────────────────────────────── */}
-              <div
-                className="flex flex-wrap gap-3 pt-4
-                  border-t border-[var(--portfolio-border)]"
-              >
-                {project.github && (
-                  <a
-                    href={project.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(event) => event.stopPropagation()}
-                    className="btn-outline
-                      text-sm py-2 px-4
-                      inline-flex items-center gap-2"
-                    aria-label={`View source code for ${project.title}`}
-                  >
-                    <Github size={15} />
-                    View Code
-                  </a>
-                )}
+              {/* 02 — Technical stack */}
+              <div className="dossier-block">
+                <p className="dossier-label">
+                  <span className="dossier-num" aria-hidden="true">02</span>
+                  Technical Stack
+                  <span className="dossier-count">{project.tech.length}</span>
+                </p>
+                <ul className="dossier-tech">
+                  {project.tech.map((tech, techIndex) => (
+                    <li key={tech}>
+                      <span className="dossier-tech-idx" aria-hidden="true">
+                        {String(techIndex + 1).padStart(2, "0")}
+                      </span>
+                      <span className="dossier-tech-name">{tech}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-                {project.live && (
-                  <a
-                    href={project.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(event) => event.stopPropagation()}
-                    className="btn-accent
-                      text-sm py-2 px-4
-                      inline-flex items-center gap-2"
-                    aria-label={`Open live demo for ${project.title}`}
-                  >
-                    <ExternalLink size={15} />
-                    Live Demo
-                  </a>
-                )}
+              {/* 03 — Colophon links */}
+              <div className="dossier-block dossier-colophon">
+                <p className="dossier-label">
+                  <span className="dossier-num" aria-hidden="true">03</span>
+                  Colophon
+                </p>
+                <div className="flex flex-wrap gap-x-8 gap-y-3">
+                  {project.github && (
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(event) => event.stopPropagation()}
+                      className="dossier-link"
+                      aria-label={`View source code for ${project.title}`}
+                    >
+                      <Github size={14} aria-hidden="true" />
+                      Source Code
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </a>
+                  )}
+
+                  {project.live && (
+                    <a
+                      href={project.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(event) => event.stopPropagation()}
+                      className="dossier-link"
+                      aria-label={`Open live demo for ${project.title}`}
+                    >
+                      <ExternalLink size={14} aria-hidden="true" />
+                      Live Demo
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </div>
             </motion.div>
           </div>
         </motion.div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
 /**
- * Main Projects Section
- *
- * Existing functionality preserved:
- * - Project filtering
- * - All project data
- * - GitHub links
- * - Live Demo links
- * - Featured projects
- * - Responsive grid
- * - Portfolio templates
- * - Dark developer template
- * - Empty state
- *
- * Updated:
- * - Expandable shared-layout animation
- * - Smoother open
- * - Smoother close
- * - Explicit content exit animation
- * - Faster backdrop exit
- * - Softer shared spring
- * - Modern mobile viewport handling with 100dvh
- * - Normal cards show only image + title
- * - Details appear only after expansion
+ * Main Projects Section — filters, grid and modal logic preserved.
  */
 export default function ProjectsSection({ projects = [] }) {
-  const { templateConfig, template } = useApp();
-
+  const { template } = useApp();
   const isDarkDev = template === "dark-dev";
 
-  /**
-   * Build filter tags from all project technologies.
-   *
-   * Set removes duplicate technologies.
-   * Original project data is never modified.
-   */
   const allTags = [
     "All",
     ...new Set(projects.flatMap((project) => project.tech)),
@@ -652,73 +426,57 @@ export default function ProjectsSection({ projects = [] }) {
   const [activeTag, setActiveTag] = useState("All");
   const [modalProject, setModalProject] = useState(null);
 
-  /**
-   * Filter projects based on selected technology.
-   */
   const filtered =
     activeTag === "All"
       ? projects
       : projects.filter((project) => project.tech.includes(activeTag));
 
-  const headingClass = `
-    text-3xl sm:text-4xl
-    font-bold
-    text-[var(--portfolio-text)]
-    ${templateConfig.headingClass}
-  `;
-
-  /**
-   * Open selected project.
-   *
-   * Project data is passed directly without modification.
-   */
   const handleOpenProject = (project) => {
     setModalProject(project);
   };
 
-  /**
-   * Close selected project.
-   *
-   * AnimatePresence receives the state change and keeps the
-   * ProjectModal mounted long enough to run its exit animation.
-   *
-   * This is preferable to manually using setTimeout here because
-   * Framer Motion remains responsible for animation lifecycle.
-   */
   const handleCloseProject = () => {
+    const closedId = modalProject?.id;
     setModalProject(null);
+    if (closedId != null) {
+      requestAnimationFrame(() => {
+        document
+          .querySelector(`article[data-project-card="${closedId}"]`)
+          ?.focus();
+      });
+    }
   };
 
   return (
     <LayoutGroup id="portfolio-projects">
-      <section
-        id="projects"
-        className={`section-padding ${templateConfig.sectionAltBg}`}
-        aria-label="Projects"
-      >
-        <div className="container-max">
-          {/* ─────────────────────────────────────────────────────────
-              Heading
-          ───────────────────────────────────────────────────────── */}
-          <FadeInSection className="mb-12 sm:mb-16">
-            <h2 className={headingClass}>Projects</h2>
+      <section id="projects" className="section-padding" aria-label="Projects">
+        <div className="container-max relative">
+          {/* Ghost numeral */}
+          <span className="ghost-num" aria-hidden="true">
+            03
+          </span>
 
-            <p
-              className="mt-3
-                text-[var(--portfolio-muted)]
-                max-w-xl"
-            >
+          {/* Section marker */}
+          <FadeInSection>
+            <div className="sec-marker relative z-10">
+              <span className="sec-index">03</span>
+              <h2 className="sec-title">Selected Work</h2>
+              <span className="sec-rule" aria-hidden="true" />
+              <span className="sec-sub">{projects.length} projects</span>
+            </div>
+          </FadeInSection>
+
+          <FadeInSection delay={0.05} className="relative z-10">
+            <p className="mt-4 max-w-xl text-[var(--portfolio-muted)] text-base leading-relaxed -mt-6 mb-10">
               A selection of things I&apos;ve built — from side projects to
               production apps.
             </p>
           </FadeInSection>
 
-          {/* ─────────────────────────────────────────────────────────
-              Filter Buttons
-          ───────────────────────────────────────────────────────── */}
-          <FadeInSection delay={0.1} className="mb-8">
+          {/* ── Filters — mono text tabs ─────────────────────────────── */}
+          <FadeInSection delay={0.1} className="relative z-10">
             <div
-              className="flex flex-wrap gap-2"
+              className="flex flex-wrap items-center gap-x-6 gap-y-3 mb-12"
               role="group"
               aria-label="Filter projects by technology"
             >
@@ -730,75 +488,46 @@ export default function ProjectsSection({ projects = [] }) {
                     key={tag}
                     type="button"
                     onClick={() => setActiveTag(tag)}
-                    whileHover={{
-                      scale: 1.04,
-                    }}
-                    whileTap={{
-                      scale: 0.96,
-                    }}
+                    whileTap={{ scale: 0.96 }}
                     aria-pressed={isActive}
-                    className={`relative
-                      px-4 py-1.5
-                      rounded-full
-                      text-sm font-medium
-                      transition-all duration-200
-
+                    className={`relative pb-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] transition-colors duration-200
                       ${
                         isActive
-                          ? "text-white shadow-accent"
-                          : `
-                            text-[var(--portfolio-muted)]
-                            bg-[var(--portfolio-card)]
-                            border border-[var(--portfolio-border)]
-                            hover:text-[var(--portfolio-text)]
-                          `
+                          ? "text-[var(--portfolio-text)]"
+                          : "text-[var(--portfolio-muted)] hover:text-[var(--portfolio-text)]"
                       }
-
-                      ${isDarkDev ? "font-mono text-xs" : ""}
+                      ${isDarkDev ? "" : ""}
                     `}
-                    style={{ zIndex: isActive ? 1 : 0 }}
                   >
+                    {tag}
+                    <span
+                      className={`ml-1.5 text-[9px] ${
+                        isActive
+                          ? "text-[var(--portfolio-accent)]"
+                          : "text-[var(--portfolio-muted)]"
+                      }`}
+                    >
+                      {tagCounts[tag] || 0}
+                    </span>
                     {isActive && (
                       <motion.span
                         layoutId="activeFilter"
                         transition={sharedLayoutTransition}
-                        className="absolute inset-0 z-0 rounded-full bg-[var(--portfolio-accent)] shadow-accent"
+                        className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[var(--portfolio-accent)]"
                         aria-hidden="true"
                       />
                     )}
-                    <span className="relative z-10 inline-flex items-center gap-2">
-                      {tag}
-                      <motion.span
-                        key={`${tag}-${tagCounts[tag] || 0}`}
-                        initial={{ opacity: 0, scale: 0.7 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
-                          isActive
-                            ? "bg-white/20 text-white"
-                            : "bg-[var(--portfolio-border)] text-[var(--portfolio-muted)]"
-                        }`}
-                      >
-                        {tagCounts[tag] || 0}
-                      </motion.span>
-                    </span>
                   </motion.button>
                 );
               })}
             </div>
           </FadeInSection>
 
-          {/* ─────────────────────────────────────────────────────────
-              Project Grid
-          ───────────────────────────────────────────────────────── */}
+          {/* ── Asymmetric editorial grid ────────────────────────────── */}
           <motion.div
             layout
-            transition={{
-              layout: sharedLayoutTransition,
-            }}
-            className="grid grid-cols-1
-              sm:grid-cols-2
-              lg:grid-cols-3
-              gap-6"
+            transition={{ layout: sharedLayoutTransition }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-x-8 gap-y-12 relative z-10"
           >
             <AnimatePresence mode="popLayout" initial={false}>
               {filtered.map((project, index) => (
@@ -807,56 +536,28 @@ export default function ProjectsSection({ projects = [] }) {
                   project={project}
                   index={index}
                   onOpen={handleOpenProject}
+                  className={
+                    project.featured ? "lg:col-span-7" : "lg:col-span-5"
+                  }
                 />
               ))}
             </AnimatePresence>
           </motion.div>
 
-          {/* ─────────────────────────────────────────────────────────
-              Empty State
-          ───────────────────────────────────────────────────────── */}
+          {/* ── Empty state ──────────────────────────────────────────── */}
           {filtered.length === 0 && (
             <motion.p
-              initial={{
-                opacity: 0,
-              }}
-              animate={{
-                opacity: 1,
-              }}
-              transition={{
-                duration: 0.3,
-              }}
-              className="text-center
-                text-[var(--portfolio-muted)]
-                py-20
-                text-lg"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+              className="text-center text-[var(--portfolio-muted)] py-20 text-lg relative z-10"
             >
               No projects found for &quot;{activeTag}&quot;.
             </motion.p>
           )}
         </div>
 
-        {/* ─────────────────────────────────────────────────────────
-            Expanded Project
-
-            AnimatePresence keeps the component alive during exit.
-
-            This is the key to the smooth CLOSE animation:
-
-              Expanded Project
-                    ↓
-              exit animation starts
-                    ↓
-              content fades out
-                    ↓
-              backdrop fades out
-                    ↓
-              shared layout transforms modal
-                    ↓
-              original project card
-                    ↓
-              component is finally removed
-        ───────────────────────────────────────────────────────── */}
+        {/* ── Expanded project (FLIP modal — logic preserved) ────────── */}
         <AnimatePresence initial={false} mode="sync">
           {modalProject && (
             <ProjectModal

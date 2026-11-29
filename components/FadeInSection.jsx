@@ -35,9 +35,9 @@ export default function FadeInSection({
       y: 0,
       x: 0,
       transition: {
-        duration: 0.55,
+        duration: 0.6,
         delay,
-        ease: [0.25, 0.46, 0.45, 0.94],
+        ease: [0.16, 1, 0.3, 1],
       },
     },
   };

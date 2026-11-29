@@ -5,7 +5,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { useApp } from "../lib/AppContext";
 import ThemeToggle from "./ThemeToggle";
 import TemplateSwitcher from "./TemplateSwitcher";
 
@@ -18,8 +17,6 @@ const NAV_LINKS = [
 ];
 
 export default function Navbar({ name = "PortifyAI" }) {
-  const { templateConfig } = useApp();
-
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
@@ -94,7 +91,7 @@ export default function Navbar({ name = "PortifyAI" }) {
   return (
     <>
       {/* ──────────────────────────────────────────────────────────────────
-            NAVBAR
+            NAVBAR — editorial hairline bar
         ────────────────────────────────────────────────────────────────── */}
       <motion.header
         initial={{ y: -80, opacity: 0 }}
@@ -111,7 +108,9 @@ export default function Navbar({ name = "PortifyAI" }) {
             z-40
             transition-all
             duration-300
-            ${scrolled ? "nav-scrolled" : "bg-transparent"}
+            border-b
+            border-[var(--portfolio-border)]
+            ${scrolled ? "nav-scrolled" : "bg-[var(--portfolio-bg)]/70 backdrop-blur-md"}
           `}
       >
         <nav
@@ -134,28 +133,30 @@ export default function Navbar({ name = "PortifyAI" }) {
               e.preventDefault();
               handleNavClick("#hero");
             }}
-            className={`
-                text-lg
-                font-bold
-                tracking-tight
+            className="
                 flex
                 items-center
-                gap-2
-                ${templateConfig.navbarBrand}
-              `}
+                gap-3
+                group
+              "
             aria-label="Back to top"
           >
             <span
               className="
                   w-8
                   h-8
-                  rounded-lgdownload
+                  rounded-[2px]
                   flex
                   items-center
                   justify-center
-                  text-xs
-                  font-black
+                  text-[11px]
+                  font-bold
+                  font-mono
+                  tracking-tight
                   text-white
+                  transition-colors
+                  duration-200
+                  group-hover:bg-[var(--portfolio-accent)]
                 "
               style={{
                 background: "var(--portfolio-accent)",
@@ -165,31 +166,14 @@ export default function Navbar({ name = "PortifyAI" }) {
               {brandInitials}
             </span>
 
-            <span className="hidden sm:inline">{name}</span>
+            <span className="font-display text-lg tracking-tight text-[var(--portfolio-text)]">
+              {name}
+            </span>
           </a>
 
-          {/* ── Desktop Links ──────────────────────────────────────────── */}
-          {/*
-              Same activeSection + IntersectionObserver behavior.
-
-              Only the visual design has been changed:
-              - Outer rounded border
-              - Active item gets a pill background
-              - Smooth active-pill movement
-            */}
-          <div
-            className="
-                hidden
-                lg:flex
-                items-center
-                rounded-full
-                border
-                border-[var(--portfolio-border)]
-                p-1
-                bg-transparent
-              "
-          >
-            {NAV_LINKS.map((link) => {
+          {/* ── Desktop Links — mono index nav with hairline active rule ── */}
+          <div className="hidden lg:flex items-center gap-7">
+            {NAV_LINKS.map((link, i) => {
               const id = link.href.replace("#", "");
               const isActive = activeSection === id;
 
@@ -203,15 +187,17 @@ export default function Navbar({ name = "PortifyAI" }) {
                     }}
                     className={`
                         relative
-                        block
-                        px-4
+                        flex
+                        items-baseline
+                        gap-1.5
                         py-2
-                        rounded-full
-                        text-sm
-                        font-medium
-                        whitespace-nowrap
+                        font-mono
+                        text-[11px]
+                        uppercase
+                        tracking-[0.18em]
                         transition-colors
                         duration-200
+                        whitespace-nowrap
                         ${
                           isActive
                             ? "text-[var(--portfolio-text)]"
@@ -219,25 +205,33 @@ export default function Navbar({ name = "PortifyAI" }) {
                         }
                       `}
                   >
-                    {/* ── Animated Active Pill ───────────────────────── */}
+                    <span
+                      className="text-[9px] text-[var(--portfolio-accent)]"
+                      aria-hidden="true"
+                    >
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span>{link.label}</span>
+
+                    {/* ── Animated Active Underline ─────────────────── */}
                     {isActive && (
                       <motion.span
                         layoutId="nav-indicator"
                         className="
                             absolute
-                            inset-0
-                            rounded-full
-                            bg-[var(--portfolio-card)]
+                            left-0
+                            right-0
+                            -bottom-0.5
+                            h-[2px]
+                            bg-[var(--portfolio-accent)]
                           "
                         transition={{
                           type: "spring",
-                          stiffness: 300,
-                          damping: 30,
+                          stiffness: 400,
+                          damping: 34,
                         }}
                       />
                     )}
-
-                    <span className="relative z-10">{link.label}</span>
                   </a>
                 </div>
               );
@@ -264,12 +258,13 @@ export default function Navbar({ name = "PortifyAI" }) {
                   justify-center
                   w-10
                   h-10
-                  rounded-full
+                  rounded-[2px]
                   border
                   border-[var(--portfolio-border)]
-                  bg-[var(--portfolio-card)]
+                  bg-transparent
                   text-[var(--portfolio-muted)]
                   hover:text-[var(--portfolio-accent)]
+                  hover:border-[var(--portfolio-accent)]
                   transition-colors
                   duration-200
                 "
@@ -281,7 +276,7 @@ export default function Navbar({ name = "PortifyAI" }) {
       </motion.header>
 
       {/* ──────────────────────────────────────────────────────────────────
-            MOBILE OVERLAY MENU
+            MOBILE OVERLAY MENU — editorial index list
         ────────────────────────────────────────────────────────────────── */}
       <AnimatePresence>
         {mobileOpen && (
@@ -311,7 +306,7 @@ export default function Navbar({ name = "PortifyAI" }) {
                   flex
                   items-center
                   justify-center
-                  rounded-full
+                  rounded-[2px]
                   border
                   border-[var(--portfolio-border)]
                   text-[var(--portfolio-muted)]
@@ -326,9 +321,9 @@ export default function Navbar({ name = "PortifyAI" }) {
                   absolute
                   top-5
                   left-4
-                  text-lg
-                  font-bold
-                  text-[var(--portfolio-accent)]
+                  font-display
+                  text-xl
+                  text-[var(--portfolio-text)]
                 "
             >
               {name}
@@ -339,9 +334,9 @@ export default function Navbar({ name = "PortifyAI" }) {
               className="
                   flex
                   flex-col
-                  items-center
-                  gap-2
+                  items-stretch
                   w-full
+                  max-w-md
                   px-8
                 "
               role="list"
@@ -351,7 +346,7 @@ export default function Navbar({ name = "PortifyAI" }) {
                   key={link.href}
                   initial={{
                     opacity: 0,
-                    y: 20,
+                    y: 24,
                   }}
                   animate={{
                     opacity: 1,
@@ -359,7 +354,8 @@ export default function Navbar({ name = "PortifyAI" }) {
                   }}
                   transition={{
                     delay: 0.05 + i * 0.07,
-                    duration: 0.3,
+                    duration: 0.4,
+                    ease: [0.16, 1, 0.3, 1],
                   }}
                   className="w-full"
                 >
@@ -370,12 +366,15 @@ export default function Navbar({ name = "PortifyAI" }) {
                       handleNavClick(link.href);
                     }}
                     className="
-                        block
+                        flex
+                        items-baseline
+                        gap-4
                         w-full
-                        text-center
                         py-4
-                        text-2xl
-                        font-semibold
+                        font-display
+                        text-4xl
+                        sm:text-5xl
+                        font-medium
                         text-[var(--portfolio-text)]
                         hover:text-[var(--portfolio-accent)]
                         transition-colors
@@ -384,6 +383,12 @@ export default function Navbar({ name = "PortifyAI" }) {
                         border-[var(--portfolio-border)]
                       "
                   >
+                    <span
+                      className="font-mono text-xs text-[var(--portfolio-accent)]"
+                      aria-hidden="true"
+                    >
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
                     {link.label}
                   </a>
                 </motion.li>

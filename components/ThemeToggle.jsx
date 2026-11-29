@@ -18,8 +18,8 @@ export default function ThemeToggle({ className = "" }) {
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
       className={`
-        relative flex items-center justify-center w-10 h-10 rounded-full
-        border border-[var(--portfolio-border)] bg-[var(--portfolio-card)]
+        relative flex items-center justify-center w-10 h-10 rounded-[2px]
+        border border-[var(--portfolio-border)] bg-transparent
         text-[var(--portfolio-muted)] hover:text-[var(--portfolio-accent)]
         hover:border-[var(--portfolio-accent)] transition-colors duration-200
         focus-visible:outline-2 focus-visible:outline-[var(--portfolio-accent)]

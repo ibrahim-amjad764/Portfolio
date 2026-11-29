@@ -4,12 +4,7 @@ const nextConfig = {
   reactStrictMode: true,
   images: {
     formats: ['image/webp', 'image/avif'],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-    ],
+    remotePatterns: [],
   },
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],

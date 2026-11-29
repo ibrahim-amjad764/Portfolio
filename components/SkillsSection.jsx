@@ -1,73 +1,153 @@
 "use client";
 // ─── components/SkillsSection.jsx ──────────────────────────────────────────
+// Skill Constellation: nodes on a coordinate field, grouped into category
+// "belts" with hairline connectors. Hover/focus previews, tap pins (touch).
+// All skill data, categories and proficiency values preserved.
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
+import { Orbit } from "lucide-react";
 import FadeInSection from "./FadeInSection";
 import { useApp } from "../lib/AppContext";
 
 const CATEGORIES = ["All", "Frontend", "Backend", "Tools"];
+const BELT_ORDER = ["Frontend", "Backend", "Tools"];
+const BELT_X = { Frontend: 24, Backend: 50, Tools: 76 };
 
-function SkillCard({ skill, index, animate }) {
-  const { templateConfig, template } = useApp();
-  const isDarkDev = template === "dark-dev";
+// Deterministic per-skill jitter so the field feels hand-plotted, not gridded.
+const jitterFor = (i) => ((i * 53) % 9) - 4;
+
+/**
+ * Compute node positions: one belt per category, nodes ranked by
+ * proficiency along the vertical axis. Single-category filters center
+ * the belt. Returns { nodes, polylines } for field + SVG connectors.
+ */
+function layoutConstellation(skills, activeCategory) {
+  const single = activeCategory !== "All";
+  const nodes = [];
+  const polylines = [];
+
+  BELT_ORDER.forEach((cat) => {
+    const items = skills.filter(
+      (s) => s.category?.trim().toLowerCase() === cat.toLowerCase(),
+    );
+    if (items.length === 0) return;
+
+    const sorted = [...items].sort(
+      (a, b) => (b.proficiency || 0) - (a.proficiency || 0),
+    );
+    const n = sorted.length;
+    const beltX = single ? 50 : BELT_X[cat] ?? 50;
+    const points = [];
+
+    sorted.forEach((skill, rank) => {
+      const globalIndex = skills.indexOf(skill);
+      const y = n === 1 ? 50 : 12 + (rank * 76) / (n - 1);
+      const x = beltX + jitterFor(globalIndex);
+      nodes.push({ skill, x, y });
+      points.push(`${x},${y}`);
+    });
+
+    polylines.push(points.join(" "));
+  });
+
+  return { nodes, polylines };
+}
+
+function SkillNode({ node, isActive, isPinned, onHover, onPin }) {
+  const { skill, x, y } = node;
+  const Icon = skill.icon;
+
+  return (
+    <button
+      type="button"
+      className={`skill-node ${isActive ? "is-active" : ""} ${
+        isPinned ? "is-pinned" : ""
+      }`}
+      style={{ left: `${x}%`, top: `${y}%` }}
+      onMouseEnter={() => onHover(skill.id)}
+      onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(skill.id)}
+      onBlur={() => onHover(null)}
+      onClick={() => onPin(skill.id)}
+      aria-pressed={isPinned}
+      aria-label={`${skill.name}, ${skill.category}, proficiency ${skill.proficiency} percent`}
+    >
+      <span className="skill-node-dot" aria-hidden="true" />
+      {Icon && (
+        <Icon className="skill-node-icon" size={15} aria-hidden="true" />
+      )}
+      <span className="skill-node-name">{skill.name}</span>
+      <span
+        className="skill-node-signal"
+        style={{ width: `${skill.proficiency}%` }}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+function SpecimenReadout({ skill, projects }) {
+  if (!skill) {
+    return (
+      <div className="skill-readout is-empty">
+        <Orbit size={14} aria-hidden="true" />
+        <p>Inspect a node — hover, keyboard focus, or tap to pin.</p>
+      </div>
+    );
+  }
 
   const Icon = skill.icon;
+  const seenIn = (projects || []).filter((p) =>
+    p.tech?.includes(skill.name),
+  ).length;
+
   return (
-    <div className={templateConfig.skillCardClass}>
-      <div className="flex items-center gap-3 mb-3">
-        {skill.icon && (
-          <skill.icon className="text-2xl text-[var(--portfolio-accent)] flex-shrink-0" />
-        )}
-
-        <div className="min-w-0">
-          <p
-            className={`font-semibold text-sm text-[var(--portfolio-text)] truncate
-      ${isDarkDev ? "font-mono" : ""}`}
-          >
-            {skill.name}
-          </p>
-
-          <p className="text-xs text-[var(--portfolio-muted)]">
-            {skill.category}
-          </p>
-        </div>
-
-        <span className="ml-auto text-xs font-bold text-[var(--portfolio-accent)] flex-shrink-0">
-          {skill.proficiency}%
+    <div className="skill-readout" aria-live="polite">
+      <div className="skill-readout-head">
+        {Icon && <Icon size={16} aria-hidden="true" />}
+        <p className="skill-readout-name">{skill.name}</p>
+        <span className="skill-readout-cat">{skill.category}</span>
+      </div>
+      <div className="skill-readout-meter">
+        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--portfolio-muted)]">
+          Proficiency
+        </span>
+        <span className="font-mono text-[11px] text-[var(--portfolio-accent)]">
+          {skill.proficiency}/100
         </span>
       </div>
-      {/* Progress bar */}
       <div
-        className="progress-bar-track"
+        className="skill-readout-track"
         role="progressbar"
-        aria-valuenow={animate ? skill.proficiency : 0}
+        aria-valuenow={skill.proficiency}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={`${skill.name} proficiency`}
       >
-        <motion.div
-          className="progress-bar-fill"
-          initial={{ width: "0%" }}
-          animate={{ width: animate ? `${skill.proficiency}%` : "0%" }}
-          transition={{
-            duration: 1,
-            delay: 0.1 + index * 0.05,
-            ease: [0.25, 1, 0.5, 1],
-          }}
+        <span
+          className="skill-readout-fill"
+          style={{ width: `${skill.proficiency}%` }}
         />
       </div>
+      {seenIn > 0 && (
+        <p className="skill-readout-seen font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--portfolio-muted)]">
+          Seen in {seenIn} project{seenIn === 1 ? "" : "s"}
+        </p>
+      )}
     </div>
   );
 }
 
-export default function SkillsSection({ skills = [] }) {
-  const { templateConfig, template } = useApp();
+export default function SkillsSection({ skills = [], projects = [] }) {
+  const { template } = useApp();
   const isDarkDev = template === "dark-dev";
   const [activeCategory, setActiveCategory] = useState("All");
+  const [hoveredId, setHoveredId] = useState(null);
+  const [pinnedId, setPinnedId] = useState(null);
 
-  const { ref, inView } = useInView({ triggerOnce: true, rootMargin: "-80px" });
+  const { ref } = useInView({ triggerOnce: true, rootMargin: "-80px" });
 
   const uniqueSkills = Array.from(
     new Map(
@@ -87,92 +167,144 @@ export default function SkillsSection({ skills = [] }) {
             activeCategory.trim().toLowerCase(),
         );
 
-  const headingClass = `text-3xl sm:text-4xl font-bold text-[var(--portfolio-text)] ${templateConfig.headingClass}`;
+  const { nodes, polylines } = layoutConstellation(filtered, activeCategory);
+  const byId = new Map(uniqueSkills.map((s) => [s.id, s]));
+  const activeSkill =
+    (pinnedId && byId.get(pinnedId)) ||
+    (hoveredId && byId.get(hoveredId)) ||
+    null;
+
+  const handlePin = (id) => {
+    setPinnedId((prev) => (prev === id ? null : id));
+    setHoveredId(null);
+  };
 
   return (
     <section
       id="skills"
-      className={`section-padding ${templateConfig.sectionBg}`}
+      className="section-padding"
       aria-label="Skills"
     >
-      <div className="container-max" ref={ref}>
-        {/* Heading */}
-        <FadeInSection className="mb-12 sm:mb-16">
-          <h2 className={headingClass}>Skills & Technologies</h2>
-          <p className="mt-3 text-[var(--portfolio-muted)] max-w-xl">
-            Technologies I work with daily and have mastered over the years.
-          </p>
+      <div className="container-max relative" ref={ref}>
+        {/* Ghost numeral */}
+        <span className="ghost-num" aria-hidden="true">
+          02
+        </span>
+
+        {/* Section marker */}
+        <FadeInSection>
+          <div className="sec-marker relative z-10">
+            <span className="sec-index">02</span>
+            <h2 className="sec-title">Capabilities</h2>
+            <span className="sec-rule" aria-hidden="true" />
+            <span className="sec-sub">Skills &amp; technologies</span>
+          </div>
         </FadeInSection>
 
-        {/* Filter Tabs */}
-        <FadeInSection delay={0.1} className="mb-8">
+        {/* Filter tabs — mono text tabs with accent underline */}
+        <FadeInSection delay={0.1} className="relative z-10">
           <div
-            className="flex flex-wrap gap-2"
+            className="flex flex-wrap items-center gap-x-7 gap-y-3 mb-10"
             role="tablist"
             aria-label="Filter skills by category"
           >
             {CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat;
               return (
-                <motion.button
+                <button
                   key={cat}
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveCategory(cat)}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className={`relative px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200
+                  onClick={() => {
+                    setActiveCategory(cat);
+                    setPinnedId(null);
+                    setHoveredId(null);
+                  }}
+                  className={`relative pb-1.5 font-mono text-[11px] uppercase tracking-[0.18em] transition-colors duration-200
                     ${
                       isActive
-                        ? "text-white"
-                        : "text-[var(--portfolio-muted)] bg-[var(--portfolio-card)] border border-[var(--portfolio-border)] hover:text-[var(--portfolio-text)]"
-                    } ${isDarkDev ? "font-mono" : ""}`}
-                  style={
-                    isActive ? { background: "var(--portfolio-accent)" } : {}
-                  }
+                        ? "text-[var(--portfolio-text)]"
+                        : "text-[var(--portfolio-muted)] hover:text-[var(--portfolio-text)]"
+                    } ${isDarkDev ? "" : ""}`}
                 >
                   {cat}
                   {isActive && (
                     <motion.span
                       layoutId="skill-tab-indicator"
-                      className="absolute inset-0 rounded-full -z-10"
-                      style={{ background: "var(--portfolio-accent)" }}
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[var(--portfolio-accent)]"
                       transition={{
                         type: "spring",
-                        stiffness: 300,
-                        damping: 30,
+                        stiffness: 400,
+                        damping: 34,
                       }}
                     />
                   )}
-                </motion.button>
+                </button>
               );
             })}
           </div>
         </FadeInSection>
 
-        {/* Skill Grid */}
-        <motion.div
-          layout
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
-          role="tabpanel"
-          aria-label={`${activeCategory} skills`}
-        >
-          <AnimatePresence mode="popLayout">
-            {filtered.map((skill, i) => (
-              <motion.div
-                key={skill.id || `${skill.name}-${skill.category}`}
-                layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.25, delay: i * 0.04 }}
-                whileHover={{ y: -4 }}
-              >
-                <SkillCard skill={skill} index={i} animate={inView} />
-              </motion.div>
+        {/* Constellation field */}
+        <FadeInSection delay={0.15} className="relative z-10">
+          <div
+            className="skill-field"
+            role="group"
+            aria-label={`${activeCategory} skills constellation`}
+          >
+            {/* Coordinate grid — decorative */}
+            <div className="skill-grid" aria-hidden="true" />
+
+            {/* Category connectors — desktop only */}
+            <svg
+              className="skill-links"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              {polylines.map((points, i) => (
+                <polyline
+                  key={i}
+                  points={points}
+                  fill="none"
+                  stroke="var(--portfolio-border-strong)"
+                  strokeWidth="0.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+
+            {/* Belt labels */}
+            {activeCategory === "All" &&
+              BELT_ORDER.map((cat) =>
+                nodes.some((n) => n.skill.category === cat) ? (
+                  <span
+                    key={cat}
+                    className="skill-belt-label"
+                    style={{ left: `${BELT_X[cat]}%` }}
+                    aria-hidden="true"
+                  >
+                    {cat}
+                  </span>
+                ) : null,
+              )}
+
+            {/* Nodes */}
+            {nodes.map((node) => (
+              <SkillNode
+                key={node.skill.id || `${node.skill.name}-${node.skill.category}`}
+                node={node}
+                isActive={(pinnedId || hoveredId) === node.skill.id}
+                isPinned={pinnedId === node.skill.id}
+                onHover={setHoveredId}
+                onPin={handlePin}
+              />
             ))}
-          </AnimatePresence>
-        </motion.div>
+          </div>
+
+          {/* Specimen readout */}
+          <SpecimenReadout skill={activeSkill} projects={projects} />
+        </FadeInSection>
 
         {filtered.length === 0 && (
           <p className="text-center text-[var(--portfolio-muted)] py-16">

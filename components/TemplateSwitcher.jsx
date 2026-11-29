@@ -44,8 +44,8 @@ export default function TemplateSwitcher({ className = "" }) {
         aria-haspopup="listbox"
         title="Switch template"
         className={`
-          flex items-center justify-center w-10 h-10 rounded-full
-          border border-[var(--portfolio-border)] bg-[var(--portfolio-card)]
+          flex items-center justify-center w-10 h-10 rounded-[2px]
+          border border-[var(--portfolio-border)] bg-transparent
           text-[var(--portfolio-muted)] hover:text-[var(--portfolio-accent)]
           hover:border-[var(--portfolio-accent)] transition-colors duration-200
         `}
@@ -65,7 +65,7 @@ export default function TemplateSwitcher({ className = "" }) {
             className={`
               absolute right-0 top-12 z-50 min-w-[180px]
               bg-[var(--portfolio-card)] border border-[var(--portfolio-border)]
-              rounded-xl shadow-xl overflow-hidden
+              rounded-[2px] shadow-xl overflow-hidden
             `}
           >
             <div className="p-1.5">

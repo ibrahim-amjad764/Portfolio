@@ -1,5 +1,6 @@
 "use client";
 // ─── components/Footer.jsx ─────────────────────────────────────────────────
+// Editorial footer: hairline top, mono meta, ghost wordmark, square controls.
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -32,21 +33,17 @@ export default function Footer({ data }) {
   return (
     <>
       <footer
-        className="border-t border-[var(--portfolio-border)] bg-[var(--portfolio-card)]"
+        className="border-t border-[var(--portfolio-border)] relative overflow-hidden"
         aria-label="Site footer"
       >
-        <div className="container-max px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="container-max px-4 sm:px-6 lg:px-8 pt-10 pb-6 relative z-10">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
             {/* Left — copyright */}
             <p
-              className={`text-sm text-[var(--portfolio-muted)] text-center sm:text-left
-              ${isDarkDev ? "font-mono" : ""}`}
+              className={`font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[var(--portfolio-muted)] text-center sm:text-left
+              ${isDarkDev ? "" : ""}`}
             >
-              © {year}{" "}
-              <span className="text-[var(--portfolio-text)] font-semibold">
-                {data.name}
-              </span>
-              {isDarkDev ? "  All rights reserved" : ". All rights reserved."}
+              © {year} {data.name} — All rights reserved
             </p>
 
             {/* Centre — view count */}
@@ -54,18 +51,16 @@ export default function Footer({ data }) {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.3 }}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium
-                border border-[var(--portfolio-border)] text-[var(--portfolio-muted)]
-                ${isDarkDev ? "font-mono" : ""}`}
+              className="flex items-center gap-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] border border-[var(--portfolio-border)] text-[var(--portfolio-muted)]"
               aria-label={`${viewCount.toLocaleString()} portfolio views`}
             >
-              <Eye size={13} aria-hidden="true" />
+              <Eye size={11} aria-hidden="true" />
               <span>{viewCount.toLocaleString()} views</span>
             </motion.div>
 
             {/* Right — social links */}
             <nav aria-label="Social media links">
-              <ul className="flex items-center gap-3" role="list">
+              <ul className="flex items-center gap-2.5" role="list">
                 {socials.map(({ href, label, icon: Icon }) => (
                   <li key={label}>
                     {href.startsWith("mailto:") ? (
@@ -74,14 +69,11 @@ export default function Footer({ data }) {
                         target="_self"
                         aria-label={label}
                         title={label}
-                        whileHover={{ scale: 1.15, y: -2 }}
-                        whileTap={{ scale: 0.9 }}
-                        className="w-9 h-9 flex items-center justify-center rounded-full
-                          border border-[var(--portfolio-border)] text-[var(--portfolio-muted)]
-                          hover:text-[var(--portfolio-accent)] hover:border-[var(--portfolio-accent)]
-                          transition-colors duration-200"
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.92 }}
+                        className="w-9 h-9 flex items-center justify-center rounded-[2px] border border-[var(--portfolio-border)] text-[var(--portfolio-muted)] hover:text-[var(--portfolio-accent)] hover:border-[var(--portfolio-accent)] transition-colors duration-200"
                       >
-                        <Icon size={15} aria-hidden="true" />
+                        <Icon size={14} aria-hidden="true" />
                       </motion.a>
                     ) : (
                       <HoverPeek url={href} className="block">
@@ -91,14 +83,11 @@ export default function Footer({ data }) {
                           rel="noopener noreferrer"
                           aria-label={label}
                           title={label}
-                          whileHover={{ scale: 1.15, y: -2 }}
-                          whileTap={{ scale: 0.9 }}
-                          className="w-9 h-9 flex items-center justify-center rounded-full
-                            border border-[var(--portfolio-border)] text-[var(--portfolio-muted)]
-                            hover:text-[var(--portfolio-accent)] hover:border-[var(--portfolio-accent)]
-                            transition-colors duration-200"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.92 }}
+                          className="w-9 h-9 flex items-center justify-center rounded-[2px] border border-[var(--portfolio-border)] text-[var(--portfolio-muted)] hover:text-[var(--portfolio-accent)] hover:border-[var(--portfolio-accent)] transition-colors duration-200"
                         >
-                          <Icon size={15} aria-hidden="true" />
+                          <Icon size={14} aria-hidden="true" />
                         </motion.a>
                       </HoverPeek>
                     )}
@@ -107,35 +96,41 @@ export default function Footer({ data }) {
               </ul>
             </nav>
           </div>
+        </div>
 
-          {/* Built with line */}
-          {/* <p className={`mt-4 text-center text-xs text-[var(--portfolio-muted)]/60
-            ${isDarkDev ? 'font-mono' : ''}`}>
-            Built with Next.js, Tailwind CSS & Framer Motion ·{' '}
-            <span className="text-[var(--portfolio-accent)]">PortifyAI</span>
-          </p> */}
+        {/* Ghost wordmark — decorative */}
+        <div className="container-max px-4 sm:px-6 lg:px-8 relative z-0" aria-hidden="true">
+          <p
+            className="font-display font-medium leading-[0.85] text-center select-none pointer-events-none"
+            style={{
+              fontSize: "clamp(3rem, 10.5vw, 10rem)",
+              color: "transparent",
+              WebkitTextStroke: "1px var(--portfolio-border)",
+              opacity: 0.6,
+              marginBottom: "-0.22em",
+            }}
+          >
+            {data.name}
+          </p>
         </div>
       </footer>
 
-      {/* Back to top FAB */}
+      {/* Back to top — square hairline control */}
       <AnimatePresence>
         {showBackToTop && (
           <motion.button
-            initial={{ opacity: 0, scale: 0.7, y: 20 }}
+            initial={{ opacity: 0, scale: 0.8, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.7, y: 20 }}
+            exit={{ opacity: 0, scale: 0.8, y: 16 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
             onClick={scrollToTop}
             aria-label="Back to top"
             title="Back to top"
-            className="fixed bottom-6 right-6 z-30 w-12 h-12 flex items-center justify-center
-              rounded-full text-white shadow-accent-lg transition-shadow duration-200
-              hover:shadow-accent focus-visible:outline-2 focus-visible:outline-[var(--portfolio-accent)]"
-            style={{ background: "var(--portfolio-accent)" }}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
+            className="fixed bottom-6 right-6 z-30 w-11 h-11 flex items-center justify-center rounded-[2px] border border-[var(--portfolio-border-strong)] bg-[var(--portfolio-card)] text-[var(--portfolio-muted)] hover:text-[var(--portfolio-accent)] hover:border-[var(--portfolio-accent)] transition-colors duration-200"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.92 }}
           >
-            <ArrowUp size={20} aria-hidden="true" />
+            <ArrowUp size={18} aria-hidden="true" />
           </motion.button>
         )}
       </AnimatePresence>

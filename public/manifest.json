@@ -1,11 +1,11 @@
 {
-  "name": "PortifyAI",
-  "short_name": "PortifyAI",
-  "description": "AI-powered developer portfolio",
+  "name": "Ibrahim Amjad — Full-Stack Developer",
+  "short_name": "Ibrahim Amjad",
+  "description": "Portfolio of Ibrahim Amjad, Full-Stack Developer and Prompt Engineer based in Lahore, Pakistan.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0a0f",
-  "theme_color": "#6c63ff",
+  "background_color": "#12100D",
+  "theme_color": "#12100D",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -18,6 +18,11 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }

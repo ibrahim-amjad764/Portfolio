@@ -5,6 +5,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
+import SectionIndex from "../components/SectionIndex";
 import HeroSection from "../components/HeroSection";
 import AboutSection from "../components/AboutSection";
 import SkillsSection from "../components/SkillsSection";
@@ -150,6 +151,7 @@ function PortfolioContent() {
         className="relative min-h-screen w-full bg-[var(--portfolio-bg)]"
       >
         <Navbar name="IA." />
+        <SectionIndex />
 
         {/* Wrap sections with motion.div for animation stagger */}
         <motion.div variants={sectionVariants}>
@@ -159,7 +161,7 @@ function PortfolioContent() {
           <AboutSection data={userData} />
         </motion.div>
         <motion.div variants={sectionVariants}>
-          <SkillsSection skills={userData.skills} />
+          <SkillsSection skills={userData.skills} projects={userData.projects} />
         </motion.div>
         <motion.div variants={sectionVariants}>
           <ProjectsSection projects={userData.projects} />
