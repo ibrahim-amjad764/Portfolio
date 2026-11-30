@@ -2,7 +2,7 @@
 
 > A production-ready developer portfolio built with Next.js 14. Three switchable visual identities, a dark/light theme system, interactive project dossiers, and a working contact API — all driven by a single data layer.
 
-**Live demo:** (https://ibrahimamjad-portfolio.vercel.app/)
+**Live demo:** - [Ibrahim Amjad Portfolio](https://ibrahimamjad-portfolio.vercel.app/)
 
 ---
 
