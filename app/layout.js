@@ -34,7 +34,7 @@ const jetbrains = JetBrains_Mono({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://portifyai.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://ibrahimamjad-portfolio.vercel.app";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Metadata

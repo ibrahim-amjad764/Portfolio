@@ -88,13 +88,13 @@ Create `.env.local` (never commit it — it is git-ignored):
 RESEND_API_KEY=your_resend_api_key
 RESEND_FROM_EMAIL="Portfolio Contact <contact@yourdomain.com>"
 CONTACT_TO_EMAIL=recipient@example.com
-NEXT_PUBLIC_SITE_URL=https://portifyai.vercel.app
+NEXT_PUBLIC_SITE_URL=https://ibrahimamjad-portfolio.vercel.app
 ```
 
 - `RESEND_API_KEY` — API key from [resend.com](https://resend.com); the sending domain/address must be verified there.
 - `RESEND_FROM_EMAIL` — verified sender identity used by the API route.
 - `CONTACT_TO_EMAIL` — inbox that receives contact form submissions.
-- `NEXT_PUBLIC_SITE_URL` — canonical site URL; drives canonical links, Open Graph URLs, `robots.txt`, and `sitemap.xml`. Defaults to `https://portifyai.vercel.app` if unset.
+- `NEXT_PUBLIC_SITE_URL` — canonical site URL; drives canonical links, Open Graph URLs, `robots.txt`, and `sitemap.xml`. Defaults to `https://ibrahimamjad-portfolio.vercel.app` if unset.
 
 If the Resend variables are missing, the contact endpoint returns an explicit configuration error rather than a false success.
 
@@ -156,7 +156,7 @@ Post-deploy checklist: verify `/robots.txt`, `/sitemap.xml`, and `/og-image.png`
 **Ibrahim Amjad** — Full-Stack Developer & Prompt Engineer, Lahore, Pakistan
 
 - GitHub: [@ibrahim-amjad764](https://github.com/ibrahim-amjad764)
-- Live: [portifyai.vercel.app](https://portifyai.vercel.app)
+- Live: [ibrahimamjad-portfolio.vercel.app](https://ibrahimamjad-portfolio.vercel.app)
 
 ---
 

@@ -1,5 +1,5 @@
 const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://portifyai.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://ibrahimamjad-portfolio.vercel.app";
 
 export default function sitemap() {
   return [
